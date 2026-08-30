@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crea Tu Película — Acceder</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/platform.css">
+<style>
+  .auth-wrap{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+  .auth-side{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:48px;overflow:hidden;border-right:1px solid var(--border)}
+  .auth-side::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(700px 500px at 20% 20%,rgba(229,9,20,.12),transparent 60%)}
+  .auth-side .quote{max-width:460px}
+  .auth-side .quote h2{font-family:var(--font-display);font-weight:700;font-size:clamp(1.6rem,3vw,2.4rem);line-height:1.2;letter-spacing:-.02em}
+  .auth-side .quote h2 em{color:var(--red);font-style:normal}
+  .auth-side .quote p{color:var(--t2);margin-top:16px}
+  .auth-side .foot{font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--t3)}
+  .auth-form{display:flex;align-items:center;justify-content:center;padding:40px 24px}
+  .auth-card{width:100%;max-width:420px}
+  .auth-card .logo-img{height:52px;margin:0 auto 26px}
+  .auth-card h1{font-family:var(--font-display);font-weight:700;font-size:1.6rem;text-align:center;margin-bottom:6px}
+  .auth-card .sub{text-align:center;color:var(--t2);font-size:.9rem;margin-bottom:26px}
+  .auth-note{font-size:.8rem;color:var(--t3);text-align:center;margin-top:18px}
+  .auth-note a{color:var(--red);cursor:pointer}
+  .auth-msg{font-size:.85rem;padding:12px 14px;border-radius:12px;margin-bottom:16px;display:none}
+  .auth-msg.show{display:block}
+  .auth-msg.ok{background:rgba(48,209,88,.1);border:1px solid rgba(48,209,88,.3);color:#4ade80}
+  .auth-msg.err{background:var(--red-soft);border:1px solid var(--red-border);color:#ff6b6b}
+  @media(max-width:900px){.auth-wrap{grid-template-columns:1fr}.auth-side{display:none}}
+  .auth-close{
+    position:fixed;top:20px;right:20px;width:38px;height:38px;border-radius:50%;z-index:50;
+    display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);
+    color:var(--t2);transition:background .2s,color .2s,transform .2s;
+  }
+  .auth-close:hover{background:var(--surface-2);color:#fff;transform:scale(1.06)}
+  .auth-close svg{width:16px;height:16px}
+  .auth-wrap{transition:opacity .25s var(--ease,ease),transform .25s var(--ease,ease)}
+  .auth-wrap.closing{opacity:0;transform:scale(.98)}
+</style>
+</head>
+<body>
+<div class="amb" aria-hidden="true"></div>
+
+<button class="auth-close" id="authClose" aria-label="Cerrar" title="Cerrar">
+  <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+</button>
+
+<div class="auth-wrap">
+  <aside class="auth-side">
+    <a href="index.html"><img src="Logo-CreaTupelicula.png" alt="Crea Tu Película" style="height:44px"></a>
+    <div class="quote">
+      <h2>Deja de ser un extra.<br>Empieza a <em>dirigir</em> tu propia película.</h2>
+      <p>Tu espacio privado: capítulos, mentorías en vivo, comunidad y todo lo que necesitas para reescribir tu guion.</p>
+    </div>
+    <div class="foot">Mente · Cuerpo · Relaciones · Dinero</div>
+  </aside>
+
+  <main class="auth-form">
+    <div class="auth-card">
+      <img class="logo-img" src="Logo-CreaTupelicula.png" alt="Crea Tu Película">
+      <div class="auth-msg" id="msg"></div>
+
+      <!-- LOGIN -->
+      <form id="loginForm" autocomplete="on">
+        <h1>Bienvenido de vuelta</h1>
+        <p class="sub">Entra a tu universo CreaTuPelicula.</p>
+        <div class="field"><label>Correo</label><input class="input" id="lEmail" type="email" autocomplete="email" required placeholder="tu@correo.com"></div>
+        <div class="field"><label>Contraseña</label><input class="input" id="lPass" type="password" autocomplete="current-password" required placeholder="••••••••"></div>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Entrar</button>
+        <p class="auth-note"><a id="forgotLink">¿Olvidaste tu contraseña?</a></p>
+      </form>
+
+      <!-- RESET -->
+      <form id="resetForm" autocomplete="on" style="display:none">
+        <h1>Recuperar contraseña</h1>
+        <p class="sub">Te enviaremos un enlace para crear una nueva.</p>
+        <div class="field"><label>Correo</label><input class="input" id="rEmail" type="email" autocomplete="email" required placeholder="tu@correo.com"></div>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Enviar enlace</button>
+        <p class="auth-note"><a id="backToLogin">← Volver a iniciar sesión</a></p>
+      </form>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script>
+(function(){
+  const sb = window.CTPSB;
+  const $ = s => document.querySelector(s);
+  const forms = { login:$('#loginForm'), reset:$('#resetForm') };
+  const msg = $('#msg');
+  const showMsg = (text, ok) => { msg.textContent = text; msg.className = 'auth-msg show ' + (ok ? 'ok' : 'err'); };
+  const clearMsg = () => { msg.className = 'auth-msg'; };
+  function show(which){
+    Object.entries(forms).forEach(([k,f]) => f.style.display = k===which ? '' : 'none');
+    clearMsg();
+  }
+
+  // Aquí no se inicia ni se reanuda ninguna compra: la membresía se contrata
+  // exclusivamente en checkout.html, desde la Landing o la página de planes.
+  // Las cuentas nuevas solo se crean vía checkout (complete-account) — esta
+  // pantalla solo permite entrar a una cuenta ya existente.
+  async function routeAfterAuth() {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return;
+    location.replace('app.html');
+  }
+
+  // Un enlace de correo puede aterrizar aquí (por ejemplo, si Supabase usa la
+  // Site URL como destino en lugar del redirect_to solicitado). En ese caso se
+  // reenvía a la página de estado que corresponde, conservando los tokens.
+  const authQS = (location.hash || '') + (location.search || '');
+  const isRecovery   = /type=recovery/.test(authQS);
+  const isConfirm    = /type=(signup|email_change|invite|magiclink)/.test(authQS);
+  const hasAuthError = /error=|error_code=/.test(authQS);
+
+  if (isRecovery)   { location.replace('restablecer.html' + location.search + location.hash); return; }
+  if (isConfirm)    { location.replace('confirmado.html'  + location.search + location.hash); return; }
+  if (hasAuthError) { location.replace('enlace-invalido.html' + location.search); return; }
+
+  // Sesión ya activa: ir directo a la app (o reanudar compra si venía con ?plan=)
+  sb.auth.getSession().then(({data}) => { if (data.session) routeAfterAuth(); });
+
+  // Respaldo: si supabase-js emite el evento de recuperación, llevar a la
+  // página dedicada donde se establece la nueva contraseña.
+  sb.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') location.replace('restablecer.html');
+  });
+
+  $('#forgotLink').addEventListener('click', () => show('reset'));
+  $('#backToLogin').addEventListener('click', () => show('login'));
+
+  // Desde "Solicitar nuevo enlace" (enlace-invalido.html) se abre el formulario
+  // de recuperación ya listo, sin obligar a buscarlo.
+  if (new URLSearchParams(location.search).get('accion') === 'recuperar') show('reset');
+
+  // Botón X: cierre con animación suave, sin recargar durante la transición
+  $('#authClose').addEventListener('click', () => {
+    document.querySelector('.auth-wrap').classList.add('closing');
+    setTimeout(() => { location.href = 'index.html'; }, 220);
+  });
+
+  // LOGIN
+  forms.login.addEventListener('submit', async e => {
+    e.preventDefault(); clearMsg();
+    const { error } = await sb.auth.signInWithPassword({ email:$('#lEmail').value.trim(), password:$('#lPass').value });
+    if (error) {
+      if (/email not confirmed/i.test(error.message)) showMsg('Confirma tu correo primero. Revisa tu bandeja (y spam).');
+      else showMsg('Correo o contraseña incorrectos.');
+      return;
+    }
+    await routeAfterAuth();
+  });
+
+  // RESET — correo propio con marca de CreaTuPelicula (no el mailer genérico
+  // de Supabase); el enlace real lleva a restablecer.html igual que antes.
+  forms.reset.addEventListener('submit', async e => {
+    e.preventDefault(); clearMsg();
+    const { error } = await sb.functions.invoke('send-password-reset', { body: { email: $('#rEmail').value.trim() } });
+    if (error) return showMsg('No pudimos enviar el enlace. Intenta de nuevo en unos segundos.');
+    showMsg('Te enviamos un enlace para restablecer tu contraseña. Revisa tu correo.', true);
+  });
+})();
+</script>
+</body>
+</html>

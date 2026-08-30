@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crea Tu Película — Completa tu cuenta</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/platform.css">
+<link rel="stylesheet" href="css/auth-pages.css">
+<style>
+  /* Misma familia visual que el checkout: el comprador acaba de venir de ahí
+     y este paso debe sentirse como su continuación, no como otra web. */
+  body{background:#050505}
+  .cc-shell{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:44px 18px}
+  .cc-brand img{height:32px}
+  .cc-paid{
+    display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:100px;
+    background:rgba(49,196,141,.10);border:1px solid rgba(49,196,141,.28);
+    color:#31C48D;font-size:.76rem;font-weight:600;margin-bottom:18px;
+  }
+  .cc-paid svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .cc-card{
+    width:100%;max-width:440px;background:rgba(255,255,255,.035);
+    border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:34px 30px;
+    box-shadow:0 30px 70px rgba(0,0,0,.6);text-align:center;
+    animation:apIn .5s var(--ease) both;
+  }
+  .cc-card h1{font-family:var(--font-display);font-weight:700;font-size:1.5rem;letter-spacing:-.02em;margin-bottom:10px}
+  .cc-card .sub{color:var(--t2);font-size:.9rem;line-height:1.55;margin-bottom:26px}
+  .cc-form{text-align:left}
+  .input[readonly]{opacity:.6;cursor:not-allowed;background:rgba(255,255,255,.02)}
+  .cc-lock{font-size:.72rem;color:var(--t3);margin-top:6px;display:flex;align-items:center;gap:5px}
+  .cc-lock svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2}
+  @media(max-width:520px){.cc-card{padding:28px 20px}.cc-card h1{font-size:1.3rem}}
+</style>
+</head>
+<body>
+<div class="amb" aria-hidden="true"></div>
+
+<div class="cc-shell">
+  <a class="cc-brand" href="index.html"><img src="Logo-CreaTupelicula.png" alt="Crea Tu Película"></a>
+  <div class="cc-card" id="root"><div class="spinner"></div></div>
+  <div class="ap-foot">Mente · Cuerpo · Relaciones · Dinero</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/auth-ui.js"></script>
+<script>
+(async function () {
+  const sb = window.CTPSB;
+  const root = document.getElementById('root');
+
+  // La referencia viaja en la URL, y también se guarda al pagar para poder
+  // retomar el paso si el comprador recarga o vuelve más tarde.
+  const params = new URLSearchParams(location.search);
+  const intentId = params.get('i') || localStorage.getItem('ctp_intent') || '';
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function fail(title, text, actions) {
+    AuthUI.render(root, {
+      status: 'error', glyph: 'alert', title, text,
+      actions: actions || [{ label: 'Ir al inicio', href: 'index.html', variant: 'primary' }]
+    });
+  }
+
+  if (!intentId) {
+    return fail('No encontramos tu compra',
+      'Este paso se abre justo después de pagar. Si ya tienes cuenta, inicia sesión.',
+      [{ label: 'Iniciar sesión', href: 'auth.html', variant: 'primary' },
+       { label: 'Ir al inicio', href: 'index.html', variant: 'ghost' }]);
+  }
+
+  async function callFn(payload) {
+    const { data, error } = await sb.functions.invoke('complete-account', { body: payload });
+    if (error) {
+      let parsed = null;
+      if (error.context?.json) { try { parsed = await error.context.json(); } catch (_) {} }
+      const e = new Error(parsed?.error || error.message);
+      e.payload = parsed;
+      throw e;
+    }
+    if (data?.error) { const e = new Error(data.error); e.payload = data; throw e; }
+    return data;
+  }
+
+  /* ── 1. El servidor confirma con Stripe que el pago existe ──
+     Tras confirmar el cobro en el navegador, Stripe puede tardar uno o dos
+     segundos en voltear la suscripción de `incomplete` a `active`. En esa
+     ventana el servidor responde `pending`: NO es un fallo — el cargo ya
+     ocurrió, Stripe todavía no lo refleja. Por eso reintentamos en silencio
+     unas cuantas veces antes de mostrar cualquier error; el comprador nunca
+     debe ver "no confirmado" si su pago sí entró. */
+  const PENDING_RETRIES = 6;      // reintentos ante estado `pending`
+  const PENDING_WAIT_MS = 1500;   // espera entre reintentos (≈9 s de margen)
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  function confirming(text) {
+    root.innerHTML =
+      `<div class="spinner"></div>` +
+      `<p class="sub" style="margin:18px 0 0">${esc(text)}</p>`;
+  }
+
+  let info;
+  confirming('Confirmando tu pago…');
+  for (let attempt = 0; ; attempt++) {
+    try {
+      info = await callFn({ action: 'check', intentId });
+      break;
+    } catch (e) {
+      if (e.payload?.alreadyHasAccount) {
+        return fail('Tu cuenta ya está lista',
+          'Ya existe una cuenta con este correo. Inicia sesión para entrar a tu espacio.',
+          [{ label: 'Iniciar sesión', href: 'auth.html', variant: 'primary' }]);
+      }
+      // `pending`: el pago aún no se refleja en Stripe. Reintentar en silencio.
+      if (e.payload?.pending && attempt < PENDING_RETRIES) {
+        await sleep(PENDING_WAIT_MS);
+        confirming(attempt >= 2 ? 'Casi listo, un momento…' : 'Confirmando tu pago…');
+        continue;
+      }
+      return fail('No pudimos confirmar tu pago', e.message,
+        [{ label: 'Volver a intentar', href: location.href, variant: 'primary' },
+         { label: 'Ir al inicio', href: 'index.html', variant: 'ghost' }]);
+    }
+  }
+
+  if (info.alreadyHasAccount) {
+    return fail('Tu cuenta ya está lista',
+      'Ya existe una cuenta con este correo. Inicia sesión para entrar a tu espacio.',
+      [{ label: 'Iniciar sesión', href: 'auth.html', variant: 'primary' }]);
+  }
+
+  /* ── 2. Formulario: solo lo que falta ── */
+  root.innerHTML = `
+    <div class="cc-paid">
+      <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+      <span>Pago confirmado</span>
+    </div>
+    <h1>Completa tu cuenta</h1>
+    <p class="sub">Solo falta tu contraseña para entrar a tu espacio en CreaTuPelicula.</p>
+
+    <form class="cc-form" id="ccForm" autocomplete="on">
+      <div class="ap-msg" id="msg"></div>
+
+      <div class="field">
+        <label for="ccName">Nombre completo</label>
+        <input class="input" id="ccName" type="text" autocomplete="name"
+               value="${esc(info.fullName)}" placeholder="Nombre y apellido">
+        <div class="ap-hint" data-hint hidden></div>
+      </div>
+
+      <div class="field">
+        <label for="ccEmail">Correo electrónico</label>
+        <input class="input" id="ccEmail" type="email" value="${esc(info.email)}" readonly>
+        <div class="cc-lock">
+          <svg viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>
+          <span>Es el correo con el que hiciste el pago.</span>
+        </div>
+      </div>
+
+      ${AuthUI.passwordFieldHTML('ccPass', 'Contraseña', 'Mínimo 8 caracteres', true)}
+      ${AuthUI.passwordFieldHTML('ccPass2', 'Confirmar contraseña', 'Repite la contraseña', false)}
+
+      <button class="btn btn-primary btn-lg btn-block" type="submit" id="ccBtn" disabled>
+        Crear cuenta y entrar
+      </button>
+    </form>`;
+
+  const form = root.querySelector('#ccForm');
+  const msgEl = root.querySelector('#msg');
+  const btn = root.querySelector('#ccBtn');
+  const nameEl = root.querySelector('#ccName');
+
+  const evaluate = AuthUI.wirePasswordForm(root, 'ccPass', 'ccPass2', ok => {
+    btn.disabled = !(ok && nameEl.value.trim().length >= 3);
+  });
+  nameEl.addEventListener('input', evaluate);
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    AuthUI.clearMessage(msgEl);
+    if (!evaluate()) return;
+    if (nameEl.value.trim().length < 3) {
+      return AuthUI.message(msgEl, 'Escribe tu nombre completo.');
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Creando tu cuenta…';
+
+    const password = root.querySelector('#ccPass').value;
+
+    try {
+      await callFn({
+        action: 'create',
+        intentId,
+        password,
+        fullName: nameEl.value.trim()
+      });
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Crear cuenta y entrar';
+      if (err.payload?.alreadyHasAccount) {
+        return fail('Tu cuenta ya está lista',
+          'Ya existe una cuenta con este correo. Inicia sesión para entrar.',
+          [{ label: 'Iniciar sesión', href: 'auth.html', variant: 'primary' }]);
+      }
+      return AuthUI.message(msgEl, err.message || 'No pudimos crear tu cuenta.');
+    }
+
+    /* ── 3. Inicio de sesión automático ── */
+    btn.textContent = 'Entrando…';
+    localStorage.removeItem('ctp_intent');
+
+    const { error: signInErr } = await sb.auth.signInWithPassword({
+      email: info.email,
+      password
+    });
+
+    if (signInErr) {
+      // La cuenta sí quedó creada: solo falló el acceso automático.
+      return AuthUI.render(root, {
+        status: 'success', glyph: 'check',
+        title: '¡Tu cuenta está lista!',
+        text: 'Ya puedes entrar a CreaTuPelicula con el correo y la contraseña que acabas de crear.',
+        actions: [{ label: 'Iniciar sesión', href: 'auth.html', variant: 'primary' }]
+      });
+    }
+
+    location.replace('app.html');
+  });
+})();
+</script>
+</body>
+</html>

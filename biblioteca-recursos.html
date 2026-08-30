@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tu biblioteca de recursos — CreaTuPelicula</title>
+<meta name="description" content="Todos los recursos gratuitos de CreaTuPelicula para reprogramar tu mente, cambiar tus hábitos y crear tu mejor versión.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#020203">
+<link rel="canonical" href="https://creatupelicula.online/biblioteca-recursos.html">
+
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="css/biblioteca.css">
+</head>
+<body>
+
+<canvas id="bibFx" aria-hidden="true"></canvas>
+<div class="bib-vignette" aria-hidden="true"></div>
+
+<header class="bib-topbar solid" id="bibTopbar">
+  <a href="index.html" aria-label="Crea Tu Película"><img src="Logo-CreaTupelicula.webp" alt="Crea Tu Película"></a>
+  <a class="home-link" href="biblioteca.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    Biblioteca
+  </a>
+</header>
+
+<!-- Estado de carga / acceso: lo gestiona js/biblioteca-recursos.js -->
+<main id="bibFullRoot">
+  <div class="lib-centered"><div style="text-align:center"><div class="lib-spin"></div><p style="color:var(--t3)">Cargando tus recursos…</p></div></div>
+</main>
+
+<footer class="bib-footer">
+  <div class="container"><div class="inner">
+    <img src="Logo-CreaTupelicula.webp" alt="Crea Tu Película">
+    <span class="fcopy">© 2026 Crea Tu Película</span>
+    <nav class="fsocial" aria-label="Redes sociales">
+      <a href="index.html" aria-label="Inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
+    </nav>
+  </div></div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/library-data.js"></script>
+<script src="js/library-render.js"></script>
+<script src="js/biblioteca-recursos.js"></script>
+</body>
+</html>

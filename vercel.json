@@ -1,0 +1,8 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/biblioteca", "destination": "/biblioteca.html" },
+    { "source": "/biblioteca/", "destination": "/biblioteca.html" },
+    { "source": "/biblioteca/:slug", "destination": "/api/clase?slug=:slug" }
+  ]
+}

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crea Tu Película</title>
+<meta name="robots" content="noindex">
+<script>
+/* La compra se hace ahora en checkout.html, una sola página con formulario
+   propio. Este archivo se conserva solo para que los enlaces antiguos
+   (correos o mensajes ya enviados) no acaben en un 404. */
+(function () {
+  var plan = new URLSearchParams(location.search).get('plan') || 'star';
+  location.replace('checkout.html?plan=' + encodeURIComponent(plan));
+})();
+</script>
+</head>
+<body></body>
+</html>

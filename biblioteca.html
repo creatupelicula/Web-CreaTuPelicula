@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biblioteca CreaTuPelicula — Reprograma tu mente</title>
+<meta name="description" content="Una biblioteca gratuita con las clases que me hubiera gustado tener cuando comencé mi transformación. Aprende a reprogramar tu mente, cambiar tus hábitos y crear tu mejor versión.">
+<meta name="theme-color" content="#020203">
+<link rel="canonical" href="https://creatupelicula.online/biblioteca">
+
+<!-- Favicon -->
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<!-- Open Graph / Twitter -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="Crea Tu Película">
+<meta property="og:title" content="Biblioteca CreaTuPelicula — Reprograma tu mente">
+<meta property="og:description" content="Una biblioteca gratuita con las clases que me hubiera gustado tener cuando comencé mi transformación.">
+<meta property="og:url" content="https://creatupelicula.online/biblioteca">
+<meta property="og:image" content="https://creatupelicula.online/2026-Mia.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Biblioteca CreaTuPelicula — Reprograma tu mente">
+<meta name="twitter:description" content="Clases gratuitas para cambiar tu forma de pensar. Cuando cambia la mente, cambia la vida.">
+<meta name="twitter:image" content="https://creatupelicula.online/2026-Mia.png">
+
+<!-- Tipografías editoriales (mismas que la Landing) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="css/biblioteca.css">
+</head>
+<body>
+
+<canvas id="bibFx" aria-hidden="true"></canvas>
+<div class="bib-vignette" aria-hidden="true"></div>
+
+<!-- Barra superior minimalista -->
+<header class="bib-topbar" id="bibTopbar">
+  <a href="index.html" aria-label="Crea Tu Película"><img src="Logo-CreaTupelicula.webp" alt="Crea Tu Película"></a>
+  <a class="home-link" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    Inicio
+  </a>
+</header>
+
+<!-- ═══════════════ HERO — TÍTULO → VIDEO → BOTÓN ═══════════════ -->
+<section class="bvh" id="bibVideoHero">
+  <div class="container bvh-inner">
+    <span class="kicker bvh-kicker"><span class="dot"></span>Biblioteca gratuita</span>
+    <h1 class="bvh-title">Crea tu mejor versión en <span class="brandword"><span class="bw-crea">Crea</span><span class="bw-tu">Tu</span><span class="bw-peli">Película</span></span></h1>
+    <p class="bvh-desc">Una biblioteca gratuita con las clases que me hubiera gustado tener cuando comencé mi transformación. Cuando cambia tu mente, cambia tu vida.</p>
+
+    <!-- Video principal: mientras carga, escena cinematográfica CSS de respaldo -->
+    <div class="bvh-videobox" id="heroScene">
+      <div class="screen" id="heroScreen">
+        <div class="play-orb">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-lg bvh-cta" id="bvhCta">Ingresa a las lecciones</button>
+  </div>
+</section>
+
+<!-- ═══════════════ RECURSOS (biblioteca completa tras el acceso) ═══════════════ -->
+<section class="section" id="recursos" style="display:none" data-bib-section="recursos"></section>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<footer class="bib-footer">
+  <div class="container">
+    <div class="inner">
+      <img src="Logo-CreaTupelicula.webp" alt="Crea Tu Película">
+      <span class="fcopy">© 2026 Crea Tu Película</span>
+      <nav class="fsocial" aria-label="Redes sociales">
+        <a href="index.html" aria-label="Inicio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+        </a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/library-data.js"></script>
+<script src="js/library-render.js"></script>
+<script src="js/countries.js"></script>
+<script src="js/biblioteca.js"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verificando tu acceso — CreaTuPelicula</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#020203">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/biblioteca.css">
+</head>
+<body>
+<canvas id="bibFx" aria-hidden="true"></canvas>
+<div class="bib-vignette" aria-hidden="true"></div>
+<header class="bib-topbar solid">
+  <a href="index.html" aria-label="Crea Tu Película"><img src="Logo-CreaTupelicula.webp" alt="Crea Tu Película"></a>
+  <a class="home-link" href="biblioteca.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Biblioteca</a>
+</header>
+
+<div class="lib-centered"><div class="lib-note-card" id="root">
+  <div class="lib-spin"></div>
+  <h1>Verificando tu acceso…</h1>
+  <p>Un momento, estamos confirmando tu correo.</p>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/library-data.js"></script>
+<script>
+(async function () {
+  var Lib = window.CTPLib;
+  var root = document.getElementById('root');
+  var token = new URLSearchParams(location.search).get('t') || '';
+
+  var ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  var ICON_ERR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>';
+
+  function fail(msg) {
+    root.innerHTML = '<div class="ic"><span style="color:var(--red)">' + ICON_ERR + '</span></div>' +
+      '<h1>No pudimos verificar</h1><p>' + msg + '</p>' +
+      '<a class="btn btn-primary btn-lg" href="/biblioteca.html">Volver a registrarme</a>';
+  }
+
+  if (!/^[a-f0-9]{64}$/.test(token)) { fail('El enlace no es válido. Regístrate de nuevo desde la biblioteca.'); return; }
+
+  try {
+    var data = await Lib.verify(token);
+    if (!data || !data.access_token) { fail('El enlace ya no es válido. Pide uno nuevo desde la biblioteca.'); return; }
+    root.innerHTML = '<div class="ic ok">' + ICON_OK + '</div>' +
+      '<h1>¡Correo verificado!</h1><p>Tu biblioteca gratuita está desbloqueada. Te llevamos a tus recursos…</p>';
+    setTimeout(function () { location.replace('/biblioteca-recursos.html'); }, 1200);
+  } catch (e) {
+    fail((e && e.message) || 'El enlace ya no es válido. Regístrate de nuevo desde la biblioteca.');
+  }
+})();
+</script>
+</body>
+</html>

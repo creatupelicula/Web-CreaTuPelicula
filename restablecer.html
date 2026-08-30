@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crea Tu Película — Nueva contraseña</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/platform.css">
+<link rel="stylesheet" href="css/auth-pages.css">
+</head>
+<body>
+<div class="amb" aria-hidden="true"></div>
+
+<div class="ap-shell">
+  <a class="ap-brand" href="index.html"><img src="Logo-CreaTupelicula.png" alt="Crea Tu Película"></a>
+  <div class="ap-card" id="root"></div>
+  <div class="ap-foot">Mente · Cuerpo · Relaciones · Dinero</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/auth-ui.js"></script>
+<script>
+(async function () {
+  const sb = window.CTPSB;
+  const p = AuthUI.readAuthParams();
+  AuthUI.loading('#root', 'Validando tu enlace…');
+
+  if (p.error || p.errorCode) {
+    location.replace('enlace-invalido.html#motivo=' + encodeURIComponent(p.errorCode || p.error) + '&origen=recuperacion');
+    return;
+  }
+
+  async function waitForSession(tries) {
+    for (let i = 0; i < tries; i++) {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) return session;
+      await new Promise(r => setTimeout(r, 250));
+    }
+    return null;
+  }
+
+  // El enlace de recuperación abre una sesión temporal que autoriza el cambio.
+  const session = await waitForSession(12);
+  if (!session) {
+    location.replace('enlace-invalido.html#origen=recuperacion');
+    return;
+  }
+
+  function showForm() {
+    AuthUI.render('#root', {
+      status: 'info',
+      glyph: 'lock',
+      title: 'Crea tu nueva contraseña',
+      text: 'Elige una contraseña segura. La usarás para entrar a tu espacio en CreaTuPelicula.',
+      html: `
+        <form class="ap-form" id="pwForm" autocomplete="on">
+          <div class="ap-msg" id="msg"></div>
+          ${AuthUI.passwordFieldHTML('uPass', 'Nueva contraseña', 'Mínimo 8 caracteres', true)}
+          ${AuthUI.passwordFieldHTML('uPass2', 'Confirmar contraseña', 'Repite la contraseña', false)}
+          <button class="btn btn-primary btn-lg btn-block" type="submit" id="saveBtn" disabled>
+            Guardar contraseña
+          </button>
+        </form>`
+    });
+
+    const root = document.getElementById('root');
+    const form = root.querySelector('#pwForm');
+    const msgEl = root.querySelector('#msg');
+    const saveBtn = root.querySelector('#saveBtn');
+
+    const evaluate = AuthUI.wirePasswordForm(root, 'uPass', 'uPass2', ok => { saveBtn.disabled = !ok; });
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      AuthUI.clearMessage(msgEl);
+      if (!evaluate()) return;
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Guardando…';
+
+      const { error } = await sb.auth.updateUser({ password: root.querySelector('#uPass').value });
+
+      if (error) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Guardar contraseña';
+        // El caso más común: repetir la contraseña anterior.
+        const same = /different from the old|should be different/i.test(error.message);
+        AuthUI.message(msgEl, same
+          ? 'La nueva contraseña debe ser distinta a la anterior.'
+          : 'No pudimos guardar la contraseña. Intenta de nuevo en unos segundos.');
+        return;
+      }
+
+      // Se cierra la sesión temporal para que el usuario entre con la nueva.
+      await sb.auth.signOut();
+
+      AuthUI.render('#root', {
+        status: 'success',
+        glyph: 'check',
+        title: 'Tu contraseña fue actualizada correctamente.',
+        text: 'Ya puedes entrar a CreaTuPelicula con tu nueva contraseña.',
+        actions: [
+          { label: 'Iniciar sesión', href: 'auth.html', variant: 'primary' },
+          { label: 'Ir al inicio', href: 'index.html', variant: 'ghost' }
+        ]
+      });
+    });
+  }
+
+  showForm();
+})();
+</script>
+</body>
+</html>

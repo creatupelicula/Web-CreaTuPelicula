@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crea Tu Película — Bienvenido</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/platform.css">
+<link rel="stylesheet" href="css/auth-pages.css">
+</head>
+<body>
+<div class="amb" aria-hidden="true"></div>
+
+<div class="ap-shell">
+  <a class="ap-brand" href="index.html"><img src="Logo-CreaTupelicula.png" alt="Crea Tu Película"></a>
+  <div class="ap-card" id="root"></div>
+  <div class="ap-foot">Mente · Cuerpo · Relaciones · Dinero</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/auth-ui.js"></script>
+<script>
+(async function () {
+  const sb = window.CTPSB;
+  const sessionId = new URLSearchParams(location.search).get('session_id');
+
+  if (!sessionId) {
+    return AuthUI.render('#root', {
+      status: 'info', glyph: 'info',
+      title: 'Aquí no hay nada pendiente',
+      text: 'Esta página confirma una compra recién hecha. Si ya tienes tu membresía, entra a tu espacio.',
+      actions: [{ label: 'Iniciar sesión', href: 'auth.html', variant: 'primary' },
+                { label: 'Ir al inicio', href: 'index.html', variant: 'ghost' }]
+    });
+  }
+
+  AuthUI.loading('#root', 'Confirmando tu pago con Stripe…');
+
+  /* El pago lo confirma el webhook, no el navegador. Esta página solo espera a
+     que la membresía aparezca activa; nunca la concede por su cuenta. */
+  const { data: { session } } = await sb.auth.getSession();
+
+  function nuevaCuenta() {
+    AuthUI.render('#root', {
+      status: 'success', glyph: 'check',
+      title: '¡Bienvenido a CreaTuPelicula!',
+      text: 'Tu pago se confirmó y tu membresía ya está activa. Te enviamos un correo para que crees tu contraseña y entres a tu espacio.',
+      actions: [{ label: 'Revisar mi correo', href: 'https://mail.google.com', variant: 'primary' },
+                { label: 'Ir a iniciar sesión', href: 'auth.html', variant: 'ghost' }]
+    });
+  }
+
+  function cuentaExistente() {
+    AuthUI.render('#root', {
+      status: 'success', glyph: 'check',
+      title: '¡Tu membresía está activa!',
+      text: 'El pago se confirmó correctamente. Ya tienes acceso completo a tu espacio en CreaTuPelicula.',
+      actions: [{ label: 'Entrar a mi espacio', href: 'app.html', variant: 'primary' },
+                { label: 'Ir al inicio', href: 'index.html', variant: 'ghost' }]
+    });
+  }
+
+  function enProceso() {
+    AuthUI.render('#root', {
+      status: 'info', glyph: 'mail',
+      title: 'Estamos confirmando tu pago',
+      text: 'Tu pago se realizó y lo estamos registrando. Puede tardar hasta un minuto. Te enviaremos un correo en cuanto tu acceso esté listo.',
+      actions: [{ label: 'Volver a comprobar', href: location.href, variant: 'primary' },
+                { label: 'Ir al inicio', href: 'index.html', variant: 'ghost' }]
+    });
+  }
+
+  // Con sesión abierta (usuario que ya tenía cuenta) se puede leer el perfil y
+  // esperar a que el webhook lo marque activo.
+  if (session) {
+    for (let i = 0; i < 10; i++) {
+      const { data: prof } = await sb.from('profiles')
+        .select('membership_status').eq('id', session.user.id).maybeSingle();
+      if (prof?.membership_status === 'active') return cuentaExistente();
+      await new Promise(r => setTimeout(r, 1500));
+    }
+    return enProceso();
+  }
+
+  // Sin sesión: la cuenta la acaba de crear el webhook y el acceso llega por
+  // correo. No se consulta nada más porque no hay permisos para hacerlo.
+  nuevaCuenta();
+})();
+</script>
+</body>
+</html>

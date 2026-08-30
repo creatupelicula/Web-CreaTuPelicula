@@ -1,0 +1,82 @@
+/* ════════════════════════════════════════════════════════════════
+   CREA TU PELÍCULA — Sistema visual de las páginas de estado de auth
+   (confirmación, recuperación, enlaces inválidos, errores).
+
+   Reutiliza los tokens, botones y campos de css/platform.css: aquí solo
+   vive lo específico del layout de "tarjeta de estado". Ninguna página de
+   auth define estilos propios — todas cargan platform.css + este archivo.
+   ════════════════════════════════════════════════════════════════ */
+
+.ap-shell{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:26px;padding:32px 20px;
+}
+.ap-brand{display:block;line-height:0}
+.ap-brand img{height:34px}
+
+.ap-card{
+  width:100%;max-width:460px;text-align:center;
+  background:var(--surface);border:1px solid var(--border-2);
+  border-radius:var(--r-xl);padding:44px 36px;box-shadow:var(--shadow);
+  animation:apIn .5s var(--ease) both;
+}
+@keyframes apIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+
+/* Estado visual: el círculo con el ícono comunica éxito / info / error */
+.ap-icon{
+  width:74px;height:74px;margin:0 auto 22px;border-radius:50%;
+  display:grid;place-items:center;position:relative;
+  animation:apPop .5s var(--ease) .12s both;
+}
+@keyframes apPop{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:none}}
+.ap-icon::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid currentColor;opacity:.15}
+.ap-icon svg{width:33px;height:33px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.ap-icon.success{background:rgba(48,209,88,.12);border:1px solid rgba(48,209,88,.32);color:var(--ok)}
+.ap-icon.info{background:var(--surface-2);border:1px solid var(--border-2);color:var(--t1)}
+.ap-icon.error{background:var(--red-soft);border:1px solid var(--red-border);color:#ff6b6b}
+
+.ap-title{font-family:var(--font-display);font-weight:700;font-size:1.5rem;line-height:1.22;letter-spacing:-.02em;margin-bottom:12px}
+.ap-text{color:var(--t2);font-size:.92rem;line-height:1.62;max-width:36ch;margin:0 auto}
+.ap-actions{display:flex;flex-direction:column;gap:10px;margin-top:28px}
+.ap-foot{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--t3);text-align:center}
+
+/* Mensajes inline (errores amigables dentro de un formulario) */
+.ap-msg{font-size:.85rem;padding:11px 14px;border-radius:12px;margin-bottom:16px;display:none;text-align:left}
+.ap-msg.show{display:block}
+.ap-msg.err{background:var(--red-soft);border:1px solid var(--red-border);color:#ff6b6b}
+.ap-msg.ok{background:rgba(48,209,88,.1);border:1px solid rgba(48,209,88,.3);color:#4ade80}
+
+/* Formulario dentro de la tarjeta (restablecer contraseña) */
+.ap-form{margin-top:26px;text-align:left}
+
+/* Campo de contraseña: mostrar/ocultar + fortaleza + validación en vivo */
+.ap-pass{position:relative}
+.ap-pass .input{padding-right:46px}
+.ap-eye{
+  position:absolute;right:8px;top:31px;width:30px;height:30px;border-radius:8px;
+  display:grid;place-items:center;color:var(--t3);transition:color .2s,background .2s;
+}
+.ap-eye:hover{color:var(--t1);background:var(--surface-2)}
+.ap-eye svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.ap-meter{height:4px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}
+.ap-meter i{display:block;height:100%;width:0;border-radius:99px;transition:width .35s var(--ease),background .35s}
+.ap-meter-row{display:flex;justify-content:space-between;gap:12px;font-size:.72rem;color:var(--t3);margin-top:7px}
+
+.ap-hint{font-size:.75rem;margin-top:8px;display:flex;align-items:flex-start;gap:6px;line-height:1.45}
+.ap-hint svg{width:13px;height:13px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ap-hint.bad{color:#ff6b6b}
+.ap-hint.good{color:#4ade80}
+
+@media(max-width:520px){
+  .ap-shell{gap:20px;padding:26px 16px}
+  .ap-card{padding:34px 22px;border-radius:var(--r-lg)}
+  .ap-title{font-size:1.3rem}
+  .ap-icon{width:66px;height:66px;margin-bottom:18px}
+  .ap-icon svg{width:29px;height:29px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .ap-card,.ap-icon{animation:none}
+  .ap-meter i{transition:none}
+}

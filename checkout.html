@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crea Tu Película — Finalizar compra</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════════
+   CHECKOUT — Sistema visual propio, deliberadamente aislado del resto
+   de la plataforma: esta pantalla es un momento de compra y necesita
+   silencio visual, no la densidad del panel.
+   ════════════════════════════════════════════════════════════════ */
+:root{
+  --bg:#050505;
+  --surface:#0C0C0E;
+  --input:#0F0F12;
+  --input-hover:#131317;
+  --line:rgba(255,255,255,.07);
+  --line-strong:rgba(255,255,255,.13);
+  --red:#D90429;
+  --red-glow:rgba(217,4,41,.30);
+  --t1:#FFFFFF;
+  --t2:#A1A1A8;
+  --t3:#6B6B73;
+  --ok:#31C48D;
+  --font:'Inter',-apple-system,system-ui,sans-serif;
+  --display:'Fraunces',Georgia,serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--t1);font-family:var(--font);
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;
+  padding:56px 20px 72px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+/* Halo rojo muy tenue: da profundidad cinematográfica sin ensuciar el negro */
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(760px 460px at 50% -8%,rgba(217,4,41,.10),transparent 68%);
+}
+.wrap{position:relative;z-index:1;width:100%;max-width:520px}
+
+/* ── Encabezado ── */
+.head{text-align:center;margin-bottom:38px;animation:rise .6s var(--ease) both}
+.head img{height:34px;margin-bottom:30px}
+.eyebrow{
+  display:block;font-size:.68rem;font-weight:600;letter-spacing:.28em;
+  text-transform:uppercase;color:var(--t3);margin-bottom:14px;
+}
+.head h1{
+  font-family:var(--display);font-weight:700;font-size:1.95rem;
+  letter-spacing:-.02em;line-height:1.15;margin-bottom:12px;
+}
+.head p{color:var(--t2);font-size:.94rem;max-width:34ch;margin:0 auto}
+
+/* ── Card ── */
+.card{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:20px;padding:34px 30px;
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 30px 70px rgba(0,0,0,.6);
+  animation:rise .6s var(--ease) .08s both;
+}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+.section-label{
+  font-size:.7rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--t3);margin-bottom:20px;display:flex;align-items:center;gap:12px;
+}
+.section-label::after{content:"";flex:1;height:1px;background:var(--line)}
+.section + .section{margin-top:34px;padding-top:32px;border-top:1px solid var(--line)}
+
+/* ── Campos ── */
+.field{margin-bottom:16px}
+.field:last-child{margin-bottom:0}
+.field label{
+  display:block;font-size:.8rem;font-weight:500;color:var(--t2);margin-bottom:8px;
+}
+.input{
+  width:100%;height:52px;padding:0 15px;
+  background:var(--input);color:var(--t1);
+  border:1px solid var(--line-strong);border-radius:12px;
+  font-family:var(--font);font-size:.94rem;
+  transition:border-color .22s var(--ease),box-shadow .22s var(--ease),background .22s;
+}
+.input::placeholder{color:var(--t3)}
+.input:hover:not(:focus){background:var(--input-hover)}
+.input:focus{
+  outline:none;border-color:var(--red);
+  box-shadow:0 0 0 4px var(--red-glow);
+}
+.input.invalid{border-color:#B3253C}
+.err{font-size:.76rem;color:#F0637C;margin-top:7px;display:none}
+.err.show{display:block}
+
+/* Stripe Elements se monta aquí. La apariencia se configura vía Appearance API
+   para que los campos de tarjeta sean visualmente idénticos a los nuestros. */
+#payment-element{min-height:52px}
+
+/* ── Verificación de correo ── */
+.ver-row{display:flex;gap:8px;align-items:stretch}
+.ver-row .input{flex:1;min-width:0}
+.ver-btn{
+  flex:none;padding:0 16px;height:52px;border-radius:12px;cursor:pointer;
+  background:var(--input);color:var(--t2);border:1px solid var(--line-strong);
+  font-family:var(--font);font-size:.82rem;font-weight:600;
+  transition:color .2s,border-color .2s,background .2s,opacity .2s;
+}
+.ver-btn:hover:not(:disabled){color:var(--t1);border-color:var(--t3);background:var(--input-hover)}
+.ver-btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.ver-btn.primary:hover:not(:disabled){background:#EE0A31}
+.ver-btn:disabled{opacity:.45;cursor:not-allowed}
+.ver-box{margin-top:12px;padding:14px;border-radius:12px;
+  background:rgba(255,255,255,.02);border:1px solid var(--line)}
+.ver-hint{font-size:.78rem;color:var(--t2);margin-bottom:10px;line-height:1.45}
+#verCode{letter-spacing:.42em;text-align:center;font-size:1.05rem;font-weight:600}
+.ver-resend{
+  margin-top:10px;background:none;border:none;padding:0;cursor:pointer;
+  color:var(--t3);font-family:var(--font);font-size:.76rem;text-decoration:underline;
+}
+.ver-resend:hover:not(:disabled){color:var(--t2)}
+.ver-resend:disabled{opacity:.45;cursor:not-allowed;text-decoration:none}
+.ver-ok{
+  display:flex;align-items:center;gap:7px;margin-top:9px;
+  font-size:.8rem;color:#31C48D;font-weight:500;
+}
+.ver-ok[hidden]{display:none}
+.ver-ok svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:400px){
+  .ver-row{flex-direction:column}
+  .ver-btn{height:46px}
+}
+
+/* ── Botón ── */
+.pay-btn{
+  width:100%;height:56px;margin-top:28px;
+  background:var(--red);color:#fff;border:none;border-radius:12px;
+  font-family:var(--font);font-size:.82rem;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  box-shadow:0 8px 26px rgba(217,4,41,.32);
+  transition:transform .2s var(--ease),box-shadow .28s var(--ease),background .2s,opacity .2s;
+}
+.pay-btn:hover:not(:disabled){
+  background:#EE0A31;transform:translateY(-1px);
+  box-shadow:0 12px 34px rgba(217,4,41,.46);
+}
+.pay-btn:active:not(:disabled){transform:translateY(0)}
+.pay-btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.spin{
+  width:16px;height:16px;border-radius:50%;flex:none;
+  border:2px solid rgba(255,255,255,.35);border-top-color:#fff;
+  animation:spin .7s linear infinite;display:none;
+}
+.pay-btn.loading .spin{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.secure{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  margin-top:18px;font-size:.76rem;color:var(--t3);
+}
+.secure svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2}
+
+.alert{
+  padding:13px 15px;border-radius:11px;margin-bottom:22px;font-size:.86rem;
+  background:rgba(217,4,41,.10);border:1px solid rgba(217,4,41,.30);
+  color:#F0637C;display:none;
+}
+.alert.show{display:block}
+.pay-alert{margin-top:16px;margin-bottom:0}
+.consent-note{font-size:.74rem;color:var(--t3);line-height:1.5;margin-top:14px}
+.consent-note a{color:var(--t2);text-decoration:underline}
+.consent-note a:hover{color:var(--t1)}
+
+.co-close{
+  position:fixed;top:20px;right:20px;width:40px;height:40px;border-radius:50%;z-index:20;
+  display:grid;place-items:center;cursor:pointer;
+  background:var(--surface);border:1px solid var(--line-strong);color:var(--t3);
+  transition:color .2s,border-color .2s,transform .2s var(--ease),background .2s;
+}
+.co-close:hover{color:var(--t1);border-color:var(--t3);background:var(--input-hover);transform:scale(1.06)}
+.co-close svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@media(max-width:560px){.co-close{top:12px;right:12px;width:36px;height:36px}}
+
+/* Estado de carga inicial y pantallas de resultado */
+.center-state{text-align:center;padding:30px 0}
+.center-state .spin-lg{
+  width:34px;height:34px;margin:0 auto 18px;border-radius:50%;
+  border:2.5px solid rgba(255,255,255,.10);border-top-color:var(--red);
+  animation:spin .8s linear infinite;
+}
+.center-state h2{font-family:var(--display);font-size:1.35rem;margin-bottom:10px}
+.center-state p{color:var(--t2);font-size:.9rem;max-width:36ch;margin:0 auto}
+.center-state .ico{
+  width:60px;height:60px;margin:0 auto 20px;border-radius:50%;
+  display:grid;place-items:center;
+}
+.center-state .ico svg{width:27px;height:27px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ico.ok{background:rgba(49,196,141,.11);border:1px solid rgba(49,196,141,.30);color:var(--ok)}
+.ico.bad{background:rgba(217,4,41,.11);border:1px solid rgba(217,4,41,.30);color:#F0637C}
+.link-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  height:50px;padding:0 26px;margin-top:24px;border-radius:12px;
+  background:var(--red);color:#fff;text-decoration:none;
+  font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  box-shadow:0 8px 26px rgba(217,4,41,.32);transition:background .2s,transform .2s var(--ease);
+}
+.link-btn:hover{background:#EE0A31;transform:translateY(-1px)}
+.link-btn.ghost{background:transparent;border:1px solid var(--line-strong);color:var(--t2);box-shadow:none}
+.link-btn.ghost:hover{color:var(--t1);border-color:var(--t3)}
+
+@media(max-width:560px){
+  body{padding:36px 16px 52px}
+  .head img{height:30px;margin-bottom:24px}
+  .head h1{font-size:1.6rem}
+  .card{padding:26px 20px;border-radius:18px}
+  .section + .section{margin-top:28px;padding-top:26px}
+}
+@media(prefers-reduced-motion:reduce){
+  .head,.card,.foot{animation:none}
+  .input,.pay-btn{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <img src="Logo-CreaTupelicula.png" alt="Crea Tu Película">
+    <span class="eyebrow">Finalizar compra</span>
+    <h1>Estás a un paso de comenzar una nueva historia.</h1>
+  </header>
+
+  <main class="card" id="card">
+    <div class="center-state">
+      <div class="spin-lg"></div>
+      <p>Preparando tu compra…</p>
+    </div>
+  </main>
+
+</div>
+
+<!-- Salida discreta: el checkout no debe atrapar, pero tampoco distraer con
+     enlaces a otras secciones. -->
+<button class="co-close" id="coClose" aria-label="Salir del checkout" title="Salir">
+  <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</button>
+
+<script src="https://js.stripe.com/v3/"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script>
+(async function () {
+  const sb = window.CTPSB;
+  const card = document.getElementById('card');
+  const planSlug = new URLSearchParams(location.search).get('plan') || 'star';
+
+  /* Salir del checkout. Solo se pregunta si ya hay algo escrito: interrumpir a
+     quien no ha tecleado nada es fricción gratuita. Nunca se pregunta durante
+     el cobro, para no romper un pago en curso. */
+  let payInProgress = false;
+  document.getElementById('coClose').addEventListener('click', () => {
+    if (payInProgress) return;
+    const typed = ['fName', 'fEmail', 'fPhone', 'fExpertise']
+      .some(id => (document.getElementById(id)?.value || '').trim().length > 0);
+    if (typed && !confirm('¿Salir del checkout? Se perderán los datos que escribiste.')) return;
+    location.href = 'index.html';
+  });
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const ICO = {
+    ok:  '<path d="M20 6 9 17l-5-5"/>',
+    bad: '<path d="M12 8.5v5M12 17h.01"/><circle cx="12" cy="12" r="9.5"/>'
+  };
+
+  function state(kind, title, text, actions) {
+    card.innerHTML = `
+      <div class="center-state">
+        <div class="ico ${kind}"><svg viewBox="0 0 24 24">${ICO[kind === 'ok' ? 'ok' : 'bad']}</svg></div>
+        <h2>${esc(title)}</h2>
+        <p>${esc(text)}</p>
+        ${(actions || []).map(a =>
+          `<a class="link-btn ${a.ghost ? 'ghost' : ''}" href="${esc(a.href)}" style="margin-left:6px;margin-right:6px">${esc(a.label)}</a>`
+        ).join('')}
+      </div>`;
+  }
+
+  /* ── 1. Configuración: clave publicable + precio, desde el servidor ── */
+  let cfg;
+  try {
+    const { data, error } = await sb.functions.invoke('create-subscription-intent', {
+      body: { action: 'config', planSlug }
+    });
+    if (error) {
+      let m = null;
+      if (error.context?.json) { try { m = (await error.context.json())?.error; } catch (_) {} }
+      throw new Error(m || error.message);
+    }
+    if (data?.error) throw new Error(data.error);
+    cfg = data;
+  } catch (e) {
+    return state('bad', 'No pudimos abrir el checkout', e.message || 'Intenta de nuevo en unos minutos.',
+      [{ label: 'Ver los planes', href: 'index.html#sala-star' }]);
+  }
+
+  if (!cfg.publishableKey) {
+    return state('bad', 'Pagos no configurados',
+      'Falta la clave publicable de Stripe en el servidor. Avisa al equipo para activarla.',
+      [{ label: 'Ir al inicio', href: 'index.html' }]);
+  }
+
+  const plan = cfg.plan;
+  const precio = (plan.amount / 100).toLocaleString('es-MX');
+
+  /* ── 2. Stripe Elements ──
+     La tarjeta vive dentro de iframes de Stripe: nunca toca este código ni
+     nuestro servidor. La Appearance API los hace visualmente propios. */
+  const stripe = Stripe(cfg.publishableKey, { locale: 'es' });
+
+  const appearance = {
+    theme: 'night',
+    variables: {
+      colorPrimary: '#D90429',
+      colorBackground: '#0F0F12',
+      colorText: '#FFFFFF',
+      colorTextSecondary: '#A1A1A8',
+      colorTextPlaceholder: '#6B6B73',
+      colorDanger: '#F0637C',
+      fontFamily: "'Inter', system-ui, sans-serif",
+      fontSizeBase: '15px',
+      borderRadius: '12px',
+      spacingUnit: '4px'
+    },
+    rules: {
+      '.Input': {
+        border: '1px solid rgba(255,255,255,.13)',
+        padding: '15px',
+        boxShadow: 'none',
+        transition: 'border-color .22s, box-shadow .22s'
+      },
+      '.Input:hover': { backgroundColor: '#131317' },
+      '.Input:focus': {
+        border: '1px solid #D90429',
+        boxShadow: '0 0 0 4px rgba(217,4,41,.30)'
+      },
+      '.Input--invalid': { border: '1px solid #B3253C', boxShadow: 'none' },
+      '.Label': {
+        color: '#A1A1A8', fontSize: '13px', fontWeight: '500', marginBottom: '8px'
+      },
+      '.Error': { color: '#F0637C', fontSize: '12px', marginTop: '7px' }
+    }
+  };
+
+  const elements = stripe.elements({
+    mode: 'subscription',
+    amount: plan.amount,
+    currency: plan.currency,
+    paymentMethodTypes: ['card'],
+    appearance
+  });
+
+  card.innerHTML = `
+    <div class="alert" id="alert"></div>
+
+    <form id="payForm" novalidate>
+      <div class="section">
+        <div class="section-label">Tus datos</div>
+        <div class="field">
+          <label for="fName">Nombre completo</label>
+          <input class="input" id="fName" type="text" autocomplete="name" placeholder="Nombre y apellido">
+          <div class="err" data-err="fName"></div>
+        </div>
+        <div class="field">
+          <label for="fEmail">Correo electrónico</label>
+          <div class="ver-row">
+            <input class="input" id="fEmail" type="email" autocomplete="email" placeholder="tu@correo.com">
+            <button type="button" class="ver-btn" id="verSend">Verificar</button>
+          </div>
+          <div class="err" data-err="fEmail"></div>
+
+          <!-- Verificación con código: confirma que el correo existe y es suyo
+               ANTES de cobrar. Un correo mal escrito aquí significaría un
+               cliente que paga y nunca puede entrar. -->
+          <div class="ver-box" id="verBox" hidden>
+            <p class="ver-hint" id="verHint">Te enviamos un código de 6 dígitos.</p>
+            <div class="ver-row">
+              <input class="input" id="verCode" type="text" inputmode="numeric"
+                     autocomplete="one-time-code" maxlength="6" placeholder="000000">
+              <button type="button" class="ver-btn primary" id="verCheck">Confirmar</button>
+            </div>
+            <div class="err" id="verErr"></div>
+            <button type="button" class="ver-resend" id="verResend">Reenviar código</button>
+          </div>
+
+          <div class="ver-ok" id="verOk" hidden>
+            <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+            <span>Correo verificado</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="fPhone">Teléfono</label>
+          <input class="input" id="fPhone" type="tel" autocomplete="tel" placeholder="+52 55 1234 5678">
+          <div class="err" data-err="fPhone"></div>
+        </div>
+        <div class="field">
+          <label for="fExpertise">¿A qué te dedicas?</label>
+          <input class="input" id="fExpertise" type="text" placeholder="Profesión o actividad principal">
+          <div class="err" data-err="fExpertise"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Información de pago</div>
+        <div id="payment-element"></div>
+        <div class="alert pay-alert" id="payAlert"></div>
+        <p class="consent-note">Al suscribirte a CreaTuPelicula, aceptas el cargo recurrente de $${esc(precio)} MXN / ${esc(plan.frequency === 'mensual' ? 'mes' : plan.frequency)} hasta que canceles, así como nuestros <a href="terminos.html" target="_blank" rel="noopener">Términos y Condiciones</a>.</p>
+      </div>
+
+      <button class="pay-btn" type="submit" id="payBtn">
+        <span class="spin"></span><span id="payLabel">Completar compra</span>
+      </button>
+
+      <div class="secure">
+        <svg viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>
+        <span>Pago seguro procesado por Stripe</span>
+      </div>
+    </form>`;
+
+  const paymentElement = elements.create('payment', {
+    layout: { type: 'tabs', defaultCollapsed: false },
+    fields: { billingDetails: { email: 'never', name: 'never', phone: 'never' } }
+  });
+  paymentElement.mount('#payment-element');
+
+  const alertEl = document.getElementById('alert');
+  const payAlertEl = document.getElementById('payAlert');
+  const btn = document.getElementById('payBtn');
+  const btnLabel = document.getElementById('payLabel');
+  const showAlert = t => { alertEl.textContent = t; alertEl.classList.add('show'); };
+  const clearAlert = () => alertEl.classList.remove('show');
+  const showPayAlert = t => { payAlertEl.textContent = t; payAlertEl.classList.add('show'); };
+  const clearPayAlert = () => payAlertEl.classList.remove('show');
+
+  /* Traducción de los rechazos de tarjeta más comunes de Stripe a mensajes
+     claros. Stripe expone el motivo en decline_code (más específico) o en
+     code (más genérico) — se prueba decline_code primero. */
+  const DECLINE_MESSAGES = {
+    card_declined: 'Tu tarjeta fue rechazada por el banco.',
+    generic_decline: 'Tu tarjeta fue rechazada. Contacta a tu banco o usa otra tarjeta.',
+    insufficient_funds: 'Tu tarjeta no tiene fondos suficientes para este cargo.',
+    expired_card: 'Tu tarjeta está vencida.',
+    incorrect_cvc: 'El código de seguridad (CVC) es incorrecto.',
+    incorrect_number: 'El número de tarjeta es incorrecto.',
+    incorrect_zip: 'El código postal no coincide con el de tu tarjeta.',
+    processing_error: 'Hubo un error al procesar tu tarjeta. Intenta de nuevo.',
+    do_not_honor: 'Tu banco rechazó la operación. Intenta con otra tarjeta.',
+    fraudulent: 'Tu banco rechazó la operación por seguridad.',
+    lost_card: 'Esta tarjeta fue reportada como perdida.',
+    stolen_card: 'Esta tarjeta fue reportada como robada.',
+    pickup_card: 'Tu banco no permite usar esta tarjeta. Contáctalo o usa otra.'
+  };
+  function friendlyStripeError(err) {
+    if (!err) return 'No se pudo completar el pago. Revisa los datos de tu tarjeta.';
+    const code = err.decline_code || err.code;
+    if (code && DECLINE_MESSAGES[code]) return DECLINE_MESSAGES[code];
+    return err.message || 'No se pudo completar el pago. Revisa los datos de tu tarjeta.';
+  }
+
+  /* ── 3. Validación de nuestros campos ── */
+  const F = {
+    fName:      { test: v => v.trim().length >= 3 && v.trim().includes(' '), msg: 'Escribe tu nombre y apellido.' },
+    fEmail:     { test: v => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v.trim()), msg: 'Revisa que el correo esté bien escrito.' },
+    fPhone:     { test: v => v.replace(/\D/g, '').length >= 10, msg: 'Incluye tu teléfono con al menos 10 dígitos.' },
+    fExpertise: { test: v => v.trim().length >= 3, msg: 'Cuéntanos brevemente a qué te dedicas.' }
+  };
+  Object.keys(F).forEach(k => {
+    F[k].el = document.getElementById(k);
+    const mark = () => {
+      const bad = !F[k].test(F[k].el.value);
+      const box = document.querySelector(`[data-err="${k}"]`);
+      box.textContent = bad ? F[k].msg : '';
+      box.classList.toggle('show', bad);
+      F[k].el.classList.toggle('invalid', bad);
+      return !bad;
+    };
+    F[k].mark = mark;
+    F[k].el.addEventListener('blur', mark);
+    // Solo se corrige en vivo si ya estaba marcado: avisar mientras se escribe molesta.
+    F[k].el.addEventListener('input', () => { if (F[k].el.classList.contains('invalid')) mark(); });
+  });
+
+  function setLoading(on, label) {
+    btn.classList.toggle('loading', on);
+    btnLabel.textContent = label || 'Completar compra';
+    // Al salir del estado de carga no se reactiva a ciegas: el botón sigue
+    // bloqueado si el correo aún no está verificado.
+    if (on) btn.disabled = true;
+    else syncPayButton();
+  }
+
+  /* ── Verificación del correo ──
+     Confirma que la dirección existe y es del comprador antes de cobrar. El
+     servidor la exige igualmente: esto es la parte visible, no la garantía. */
+  const verSendBtn   = document.getElementById('verSend');
+  const verBox       = document.getElementById('verBox');
+  const verCodeEl    = document.getElementById('verCode');
+  const verCheckBtn  = document.getElementById('verCheck');
+  const verErr       = document.getElementById('verErr');
+  const verOk        = document.getElementById('verOk');
+  const verResendBtn = document.getElementById('verResend');
+  const verHint      = document.getElementById('verHint');
+
+  let verifiedEmail = null;
+
+  // El servidor manda: si no puede enviar códigos, no se exige verificación ni
+  // se muestra el paso (evita un checkout imposible de completar).
+  const VERIFY_ON = cfg.emailVerification !== false;
+  if (!VERIFY_ON) verSendBtn.hidden = true;
+
+  const showVerErr = t => { verErr.textContent = t; verErr.classList.add('show'); };
+  const clearVerErr = () => verErr.classList.remove('show');
+
+  function syncPayButton() {
+    const emailOk = F.fEmail.test(F.fEmail.el.value);
+    if (!VERIFY_ON) { btn.disabled = false; return; }
+    const emailVerified = verifiedEmail &&
+      verifiedEmail === F.fEmail.el.value.trim().toLowerCase();
+    btn.disabled = !(emailOk && emailVerified);
+    verSendBtn.disabled = !emailOk || !!emailVerified;
+  }
+
+  // Cambiar el correo invalida la verificación anterior.
+  F.fEmail.el.addEventListener('input', () => {
+    if (verifiedEmail && verifiedEmail !== F.fEmail.el.value.trim().toLowerCase()) {
+      verifiedEmail = null;
+      verOk.hidden = true;
+      verBox.hidden = true;
+      F.fEmail.el.readOnly = false;
+    }
+    syncPayButton();
+  });
+
+  async function callVerify(payload) {
+    const { data, error } = await sb.functions.invoke('verify-email', { body: payload });
+    if (error) {
+      let m = null;
+      if (error.context?.json) { try { m = (await error.context.json())?.error; } catch (_) {} }
+      throw new Error(m || error.message);
+    }
+    if (data?.error) throw new Error(data.error);
+    return data;
+  }
+
+  async function sendCode(resend) {
+    const email = F.fEmail.el.value.trim().toLowerCase();
+    if (!F.fEmail.test(email)) { F.fEmail.mark(); return; }
+
+    clearVerErr();
+    const source = resend ? verResendBtn : verSendBtn;
+    source.disabled = true;
+    if (!resend) verSendBtn.textContent = 'Enviando…';
+    else verResendBtn.textContent = 'Enviando…';
+
+    try {
+      await callVerify({ action: 'send', email });
+      verBox.hidden = false;
+      verHint.textContent = `Te enviamos un código de 6 dígitos a ${email}. Revisa también el spam.`;
+      verCodeEl.value = '';
+      verCodeEl.focus();
+      // Se evita el reenvío inmediato: el correo puede tardar unos segundos.
+      let left = 30;
+      verResendBtn.disabled = true;
+      verResendBtn.textContent = `Reenviar código (${left}s)`;
+      const tick = setInterval(() => {
+        left--;
+        if (left <= 0) {
+          clearInterval(tick);
+          verResendBtn.disabled = false;
+          verResendBtn.textContent = 'Reenviar código';
+        } else {
+          verResendBtn.textContent = `Reenviar código (${left}s)`;
+        }
+      }, 1000);
+    } catch (e) {
+      showVerErr(e.message || 'No pudimos enviar el código.');
+      verResendBtn.textContent = 'Reenviar código';
+      verResendBtn.disabled = false;
+    } finally {
+      verSendBtn.textContent = 'Verificar';
+      syncPayButton();
+    }
+  }
+
+  verSendBtn.addEventListener('click', () => sendCode(false));
+  verResendBtn.addEventListener('click', () => sendCode(true));
+
+  verCodeEl.addEventListener('input', () => {
+    verCodeEl.value = verCodeEl.value.replace(/\D/g, '').slice(0, 6);
+    if (verCodeEl.value.length === 6) verCheckBtn.click();
+  });
+
+  verCheckBtn.addEventListener('click', async () => {
+    const email = F.fEmail.el.value.trim().toLowerCase();
+    const code = verCodeEl.value.replace(/\D/g, '');
+    if (code.length !== 6) return showVerErr('Escribe los 6 dígitos.');
+
+    clearVerErr();
+    verCheckBtn.disabled = true;
+    verCheckBtn.textContent = 'Comprobando…';
+
+    try {
+      await callVerify({ action: 'check', email, code });
+      verifiedEmail = email;
+      verBox.hidden = true;
+      verOk.hidden = false;
+      F.fEmail.el.readOnly = true;
+    } catch (e) {
+      showVerErr(e.message || 'No pudimos comprobar el código.');
+    } finally {
+      verCheckBtn.disabled = false;
+      verCheckBtn.textContent = 'Confirmar';
+      syncPayButton();
+    }
+  });
+
+  syncPayButton();
+
+  /* ── 4. Envío: Stripe confirma el pago; nosotros nunca vemos la tarjeta ── */
+  document.getElementById('payForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    clearAlert();
+    clearPayAlert();
+
+    let firstBad = null;
+    Object.keys(F).forEach(k => { if (!F[k].mark() && !firstBad) firstBad = k; });
+    if (firstBad) { F[firstBad].el.focus(); return; }
+
+    payInProgress = true;
+    setLoading(true, 'Validando tarjeta…');
+
+    // Valida los campos de tarjeta antes de crear nada en el servidor. Este
+    // error vive en la sección de pago, no arriba del formulario.
+    const { error: submitErr } = await elements.submit();
+    if (submitErr) {
+      payInProgress = false; setLoading(false);
+      return showPayAlert(submitErr.message || 'Revisa los datos de tu tarjeta.');
+    }
+
+    setLoading(true, 'Creando tu suscripción…');
+
+    let clientSecret, intentId;
+    try {
+      const { data, error } = await sb.functions.invoke('create-subscription-intent', {
+        body: {
+          planSlug,
+          fullName: F.fName.el.value.trim(),
+          email: F.fEmail.el.value.trim(),
+          phone: F.fPhone.el.value.trim(),
+          expertise: F.fExpertise.el.value.trim()
+        }
+      });
+      if (error) {
+        let m = null;
+        if (error.context?.json) { try { m = (await error.context.json())?.error; } catch (_) {} }
+        throw new Error(m || error.message);
+      }
+      if (data?.error) throw new Error(data.error);
+      clientSecret = data.clientSecret;
+      intentId = data.intentId;
+      if (!clientSecret) throw new Error('No pudimos iniciar el cobro. Intenta de nuevo.');
+      // Se guarda antes de pagar: si el navegador se cierra tras el cobro, el
+      // comprador puede volver y retomar la creación de su cuenta.
+      if (intentId) localStorage.setItem('ctp_intent', intentId);
+    } catch (err) {
+      payInProgress = false; setLoading(false);
+      return showAlert(err.message || 'No pudimos preparar tu pago.');
+    }
+
+    setLoading(true, 'Procesando pago…');
+
+    // Stripe hace la tokenización, el 3D Secure y el cobro.
+    const { error: payErr } = await stripe.confirmPayment({
+      elements,
+      clientSecret,
+      confirmParams: {
+        return_url: location.origin + '/completar-cuenta.html?i=' + encodeURIComponent(intentId || ''),
+        payment_method_data: {
+          billing_details: {
+            name: F.fName.el.value.trim(),
+            email: F.fEmail.el.value.trim(),
+            phone: F.fPhone.el.value.trim()
+          }
+        }
+      },
+      redirect: 'if_required'
+    });
+
+    if (payErr) {
+      payInProgress = false; setLoading(false);
+      return showPayAlert(friendlyStripeError(payErr));
+    }
+
+    // Pago aceptado: siguiente paso, elegir contraseña. El acceso premium no se
+    // concede aquí — la cuenta la crea el servidor tras reverificar el cobro.
+    setLoading(true, 'Preparando tu cuenta…');
+    location.replace('completar-cuenta.html?i=' + encodeURIComponent(intentId || ''));
+  });
+})();
+</script>
+</body>
+</html>
